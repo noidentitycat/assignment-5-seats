@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assignment 5 Presentation — Seat Reservation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#0f1014',
+              850: '#14161c',
+              800: '#1c1f26',
+              700: '#272b36',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars and smooth transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272b36;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f4656;
+    }
+    @keyframes pulseSubtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-live-dot {
+      animation: pulseSubtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation / Event Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-surface-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Event Title & Date -->
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span id="connection-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-dot"></span>
+              <span id="connection-status">Connecting...</span>
+            </span>
+            <span class="text-xs font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-full">
+              30 Presentation Slots &bull; 3 min / student
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Assignment 5 Presentation
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-400">
+            <span class="inline-flex items-center gap-1.5">
+              <!-- Calendar SVG -->
+              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              Sunday, December 6, 2026
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <!-- Clock SVG -->
+              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              02:00 PM – 03:00 PM
+              <span class="text-xs text-zinc-500">(Slots #21–#30 extend to 03:30 PM)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Live Counters & Action Controls -->
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Counter Pills -->
+          <div class="flex items-center bg-surface-900 border border-zinc-800 rounded-xl p-1.5 gap-1.5">
+            <div class="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-medium text-emerald-300">Available</span>
+              <span id="available-count" class="font-mono text-sm font-bold text-emerald-400">--</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-medium text-amber-300">Reserved</span>
+              <span id="reserved-count" class="font-mono text-sm font-bold text-amber-400">--</span>
+            </div>
+            <div class="px-2.5 py-1.5 text-xs font-mono text-zinc-400">
+              / 30
+            </div>
+          </div>
+
+          <!-- Roster / Admin Drawer Toggle -->
+          <button
+            id="open-roster-btn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 transition-colors shadow-sm"
+          >
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <span>Roster & Export</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4">
+        <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+          <div id="capacity-bar" class="h-full bg-gradient-to-r from-emerald-500 via-cyan-500 to-amber-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Filter & Search Toolbar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-zinc-800 text-white border border-zinc-700 transition-all">
+          All Slots (30)
+        </button>
+        <button data-filter="available" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-surface-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-all">
+          Available Only
+        </button>
+        <button data-filter="reserved" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-surface-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-all">
+          Reserved Only
+        </button>
+      </div>
+
+      <!-- Search input -->
+      <div class="relative w-full sm:w-72">
+        <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search seat #, name, or ID..."
+          class="w-full pl-10 pr-4 py-2 rounded-xl bg-surface-900 border border-zinc-800 text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 transition-all"
+        />
+      </div>
+    </div>
+
+    <!-- Front of Room / Podium Indicator -->
+    <div class="mb-6">
+      <div class="max-w-xl mx-auto text-center py-2.5 px-4 rounded-2xl bg-gradient-to-b from-zinc-800/60 to-surface-900 border border-zinc-800/90 shadow-inner">
+        <span class="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+          Presentation Podium &bull; Order 1 &rarr; 30
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton Grid -->
+    <div id="loading-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <!-- Populated dynamically on boot -->
+    </div>
+
+    <!-- 30 Seats Grid -->
+    <div id="seats-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <!-- 30 seat cards rendered here -->
+    </div>
+
+    <!-- Empty Filter State -->
+    <div id="empty-filter-state" class="hidden text-center py-16 px-4 rounded-2xl bg-surface-900/60 border border-zinc-800/80">
+      <p class="text-zinc-300 font-medium">No presentation slots match your current filter.</p>
+      <p class="text-sm text-zinc-500 mt-1">Try resetting the filter or clearing your search query.</p>
+      <button id="reset-filters-btn" type="button" class="mt-4 px-4 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors">
+        Show All 30 Slots
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-900 py-5 px-4 sm:px-6 lg:px-8 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      <p>Assignment 5 Presentation Schedule &bull; Sunday, Dec 6, 2026</p>
+      <p class="font-mono">Session UID: <span id="user-uid-display" class="text-zinc-400">Initializing...</span></p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: RESERVE SEAT MODAL                                           -->
+  <!-- ===================================================================== -->
+  <div id="reserve-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-zinc-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Reserve Presentation Slot</span>
+          <h2 id="reserve-modal-title" class="text-lg font-bold text-white mt-0.5">Seat #1 &bull; 09:00 AM</h2>
+        </div>
+        <button type="button" data-close-modal="reserve-modal" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="reserve-form" class="p-6 space-y-4" novalidate>
+        <input type="hidden" id="reserve-seat-number" />
+
+        <div class="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-emerald-200/90 leading-relaxed">
+          Each student may reserve <strong>one</strong> presentation slot. Your Student ID will be required if you need to release or change your seat later.
+        </div>
+
+        <div>
+          <label for="student-name" class="block text-xs font-medium text-zinc-300 mb-1.5">
+            Full Name <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="student-name"
+            type="text"
+            required
+            maxlength="60"
+            placeholder="e.g., Sarah Al-Mansoor"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-surface-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+          />
+        </div>
+
+        <div>
+          <label for="student-id" class="block text-xs font-medium text-zinc-300 mb-1.5">
+            Student ID <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="student-id"
+            type="text"
+            required
+            maxlength="24"
+            placeholder="e.g., 202304189"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-surface-950 border border-zinc-800 font-mono text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+          />
+        </div>
+
+        <!-- Inline Form Error Box -->
+        <div id="reserve-error" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"></div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" data-close-modal="reserve-modal" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/70 transition-colors">
+            Cancel
+          </button>
+          <button
+            id="reserve-submit-btn"
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold text-zinc-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-emerald-500/10"
+          >
+            Confirm Reservation
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: VIEW / CANCEL RESERVED SEAT MODAL                            -->
+  <!-- ===================================================================== -->
+  <div id="details-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-zinc-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-amber-400">Reserved Presentation Slot</span>
+          <h2 id="details-modal-title" class="text-lg font-bold text-white mt-0.5">Seat #1 &bull; 09:00 AM</h2>
+        </div>
+        <button type="button" data-close-modal="details-modal" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Reserved Presenter Card -->
+        <div class="p-4 rounded-xl bg-surface-950 border border-zinc-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-500">Presenter Name</span>
+            <span id="detail-student-name" class="text-sm font-semibold text-white">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-500">Student ID</span>
+            <span id="detail-student-id" class="text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-amber-300">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-500">Reserved At</span>
+            <span id="detail-reserved-at" class="text-xs text-zinc-400">--</span>
+          </div>
+        </div>
+
+        <!-- Release / Cancel Reservation Section -->
+        <form id="cancel-form" class="pt-3 border-t border-zinc-800/80 space-y-3" novalidate>
+          <input type="hidden" id="cancel-seat-number" />
+          <div>
+            <label for="confirm-cancel-id" class="block text-xs font-medium text-zinc-300 mb-1.5">
+              Release this seat (Enter matching Student ID to confirm)
+            </label>
+            <input
+              id="confirm-cancel-id"
+              type="text"
+              placeholder="Enter Student ID to cancel reservation"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface-950 border border-zinc-800 font-mono text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all"
+            />
+          </div>
+
+          <div id="cancel-error" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"></div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-1">
+            <button type="button" data-close-modal="details-modal" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/70 transition-colors">
+              Close
+            </button>
+            <button
+              id="cancel-submit-btn"
+              type="submit"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-100 bg-rose-600/90 hover:bg-rose-500 border border-rose-500/50 transition-colors"
+            >
+              Release Seat
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ROSTER & ADMIN EXPORT DRAWER / MODAL                         -->
+  <!-- ===================================================================== -->
+  <div id="roster-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-surface-900 border border-zinc-800 shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Presentation Roster & Export</h2>
+          <p class="text-xs text-zinc-400">Assignment 5 &bull; Sunday, December 6, 2026</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copy-roster-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors">
+            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+            </svg>
+            <span>Copy List</span>
+          </button>
+          <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export CSV</span>
+          </button>
+          <button type="button" data-close-modal="roster-modal" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Roster Table Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div class="overflow-x-auto rounded-xl border border-zinc-800">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-950 border-b border-zinc-800 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4">Order</th>
+                <th class="py-3 px-4">Time Slot</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">Student ID</th>
+              </tr>
+            </thead>
+            <tbody id="roster-table-body" class="divide-y divide-zinc-800/70 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE & APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      collection,
+      onSnapshot,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -------------------------------------------------------------------------
+    // 1. CONFIGURATION & CONSTANTS
+    // -------------------------------------------------------------------------
+    const TOTAL_SEATS = 30;
+    const START_HOUR = 14; // 2:00 PM
+    const SLOT_DURATION_MINS = 3; // 3 minutes per presenter (#01-#20: 2:00-3:00 PM, #21-#30: 3:00-3:30 PM)
+    const COLLECTION_NAME = "assignment5_seats_2026_12_06";
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    const firebaseConfig = typeof __firebase_config !== "undefined"
+      ? JSON.parse(__firebase_config)
+      : null;
+
+    // Application State
+    let app = null;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let reservationsMap = new Map(); // seatNumber (1..30) -> reservation object
+    let activeFilter = "all";
+    let searchQuery = "";
+    let isInitialLoad = true;
+
+    // -------------------------------------------------------------------------
+    // 2. HELPER UTILITIES
+    // -------------------------------------------------------------------------
+
+    /**
+     * Computes estimated presentation time window for a given seat number (1..30).
+     */
+    function getSlotTimeLabel(seatNumber) {
+      const startTotalMins = START_HOUR * 60 + (seatNumber - 1) * SLOT_DURATION_MINS;
+      const endTotalMins = startTotalMins + SLOT_DURATION_MINS;
+
+      const formatMins = (total) => {
+        const hrs24 = Math.floor(total / 60);
+        const mins = total % 60;
+        const period = hrs24 >= 12 ? "PM" : "AM";
+        const hrs12 = hrs24 % 12 === 0 ? 12 : hrs24 % 12;
+        return `${String(hrs12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+      };
+
+      return `${formatMins(startTotalMins)} – ${formatMins(endTotalMins)}`;
+    }
+
+    /**
+     * Escapes user-provided strings to prevent XSS when inserting into DOM.
+     */
+    function escapeHTML(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /**
+     * Displays a sleek non-blocking toast notification.
+     */
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-zinc-900 border-emerald-500/40 text-emerald-200",
+        error: "bg-zinc-900 border-rose-500/40 text-rose-200",
+        info: "bg-zinc-900 border-cyan-500/40 text-zinc-100"
+      };
+
+      const dotColors = {
+        success: "bg-emerald-400",
+        error: "bg-rose-400",
+        info: "bg-cyan-400"
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.info}"></span>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    /**
+     * Renders 15 placeholder cards while Firestore initializes.
+     */
+    function renderLoadingSkeletons() {
+      const grid = document.getElementById("loading-grid");
+      let html = "";
+      for (let i = 1; i <= 15; i++) {
+        html += `
+          <div class="rounded-2xl bg-surface-900/70 border border-zinc-800/70 p-4 space-y-3 animate-pulse">
+            <div class="flex items-center justify-between">
+              <div class="h-5 w-16 bg-zinc-800 rounded-md"></div>
+              <div class="h-5 w-20 bg-zinc-800 rounded-full"></div>
+            </div>
+            <div class="h-3.5 w-28 bg-zinc-800/80 rounded"></div>
+            <div class="pt-2 border-t border-zinc-800/60">
+              <div class="h-4 w-32 bg-zinc-800 rounded"></div>
+            </div>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. UI RENDERING
+    // -------------------------------------------------------------------------
+
+    function renderApp() {
+      const reservedCount = reservationsMap.size;
+      const availableCount = TOTAL_SEATS - reservedCount;
+
+      // Update header counters & progress bar
+      document.getElementById("available-count").textContent = availableCount;
+      document.getElementById("reserved-count").textContent = reservedCount;
+      const pct = Math.round((reservedCount / TOTAL_SEATS) * 100);
+      document.getElementById("capacity-bar").style.width = `${pct}%`;
+
+      // Hide skeleton on first data render
+      if (isInitialLoad) {
+        document.getElementById("loading-grid").classList.add("hidden");
+        document.getElementById("seats-grid").classList.remove("hidden");
+        isInitialLoad = false;
+      }
+
+      const seatsGrid = document.getElementById("seats-grid");
+      const emptyState = document.getElementById("empty-filter-state");
+      const normalizedQuery = searchQuery.trim().toLowerCase();
+
+      let cardsHTML = "";
+      let visibleCount = 0;
+
+      for (let seatNum = 1; seatNum <= TOTAL_SEATS; seatNum++) {
+        const reservation = reservationsMap.get(seatNum);
+        const isReserved = Boolean(reservation);
+        const isExtendedSlot = seatNum > 20;
+        const timeLabel = getSlotTimeLabel(seatNum);
+
+        // Apply Status Filter
+        if (activeFilter === "available" && isReserved) continue;
+        if (activeFilter === "reserved" && !isReserved) continue;
+
+        // Apply Search Filter
+        if (normalizedQuery) {
+          const seatMatch = `seat ${seatNum}`.includes(normalizedQuery) || String(seatNum) === normalizedQuery;
+          const nameMatch = isReserved && reservation.studentName.toLowerCase().includes(normalizedQuery);
+          const idMatch = isReserved && reservation.studentId.toLowerCase().includes(normalizedQuery);
+          if (!seatMatch && !nameMatch && !idMatch) continue;
+        }
+
+        visibleCount++;
+
+        const extendedBadge = isExtendedSlot
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-800/90 text-zinc-400 border border-zinc-700/80" title="Extended slot after 3:00 PM">Ext</span>`
+          : "";
+
+        if (isReserved) {
+          cardsHTML += `
+            <button
+              type="button"
+              data-seat="${seatNum}"
+              data-status="reserved"
+              class="seat-card group text-left rounded-2xl bg-surface-900/90 hover:bg-surface-850 border border-zinc-800 hover:border-amber-500/40 p-4 transition-all duration-200 flex flex-col justify-between shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-sm font-bold text-zinc-200 group-hover:text-white">
+                    Seat #${String(seatNum).padStart(2, "0")}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    Reserved
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <p class="text-[11px] font-mono text-zinc-500">${timeLabel}</p>
+                  ${extendedBadge}
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-zinc-800/80">
+                <p class="text-sm font-semibold text-zinc-100 truncate" title="${escapeHTML(reservation.studentName)}">
+                  ${escapeHTML(reservation.studentName)}
+                </p>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="text-xs font-mono text-zinc-400">ID: ${escapeHTML(reservation.studentId)}</span>
+                  <span class="text-[11px] text-amber-400/80 opacity-0 group-hover:opacity-100 transition-opacity">Details &rarr;</span>
+                </div>
+              </div>
+            </button>
+          `;
+        } else {
+          cardsHTML += `
+            <button
+              type="button"
+              data-seat="${seatNum}"
+              data-status="available"
+              class="seat-card group text-left rounded-2xl bg-surface-900 hover:bg-emerald-950/20 border border-zinc-800 hover:border-emerald-500/50 p-4 transition-all duration-200 flex flex-col justify-between shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    Seat #${String(seatNum).padStart(2, "0")}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    Available
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <p class="text-[11px] font-mono text-zinc-500">${timeLabel}</p>
+                  ${extendedBadge}
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+                <span class="text-xs font-medium text-emerald-400/90 group-hover:text-emerald-300">
+                  Click to reserve
+                </span>
+                <span class="w-6 h-6 rounded-lg bg-emerald-500/10 group-hover:bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold transition-colors">
+                  +
+                </span>
+              </div>
+            </button>
+          `;
+        }
+      }
+
+      seatsGrid.innerHTML = cardsHTML;
+
+      if (visibleCount === 0) {
+        seatsGrid.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+      } else {
+        seatsGrid.classList.remove("hidden");
+        emptyState.classList.add("hidden");
+      }
+
+      // Also refresh roster table if modal is open
+      renderRosterTable();
+    }
+
+    function renderRosterTable() {
+      const tbody = document.getElementById("roster-table-body");
+      let rowsHTML = "";
+
+      for (let seatNum = 1; seatNum <= TOTAL_SEATS; seatNum++) {
+        const res = reservationsMap.get(seatNum);
+        const isExtendedSlot = seatNum > 20;
+        const timeLabel = getSlotTimeLabel(seatNum);
+        const extTag = isExtendedSlot
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-800 text-zinc-400 border border-zinc-700/80">Extended</span>`
+          : "";
+
+        if (res) {
+          rowsHTML += `
+            <tr class="hover:bg-zinc-800/40 transition-colors">
+              <td class="py-3 px-4 font-mono text-xs font-semibold text-white">#${String(seatNum).padStart(2, "0")}</td>
+              <td class="py-3 px-4 font-mono text-xs text-zinc-400">${timeLabel}${extTag}</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                  Reserved
+                </span>
+              </td>
+              <td class="py-3 px-4 font-medium text-zinc-100">${escapeHTML(res.studentName)}</td>
+              <td class="py-3 px-4 font-mono text-xs text-zinc-300">${escapeHTML(res.studentId)}</td>
+            </tr>
+          `;
+        } else {
+          rowsHTML += `
+            <tr class="hover:bg-zinc-800/30 transition-colors">
+              <td class="py-3 px-4 font-mono text-xs text-zinc-400">#${String(seatNum).padStart(2, "0")}</td>
+              <td class="py-3 px-4 font-mono text-xs text-zinc-500">${timeLabel}${extTag}</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Available
+                </span>
+              </td>
+              <td class="py-3 px-4 text-xs text-zinc-600 italic">— Open Slot —</td>
+              <td class="py-3 px-4 font-mono text-xs text-zinc-600">—</td>
+            </tr>
+          `;
+        }
+      }
+
+      tbody.innerHTML = rowsHTML;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. MODAL MANAGEMENT
+    // -------------------------------------------------------------------------
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openReserveModal(seatNum) {
+      document.getElementById("reserve-seat-number").value = seatNum;
+      document.getElementById("reserve-modal-title").textContent = `Seat #${String(seatNum).padStart(2, "0")} • ${getSlotTimeLabel(seatNum)}`;
+      document.getElementById("student-name").value = "";
+      document.getElementById("student-id").value = "";
+      const errBox = document.getElementById("reserve-error");
+      errBox.textContent = "";
+      errBox.classList.add("hidden");
+      openModal("reserve-modal");
+      setTimeout(() => document.getElementById("student-name").focus(), 50);
+    }
+
+    function openDetailsModal(seatNum) {
+      const res = reservationsMap.get(seatNum);
+      if (!res) {
+        openReserveModal(seatNum);
+        return;
+      }
+
+      document.getElementById("cancel-seat-number").value = seatNum;
+      document.getElementById("details-modal-title").textContent = `Seat #${String(seatNum).padStart(2, "0")} • ${getSlotTimeLabel(seatNum)}`;
+      document.getElementById("detail-student-name").textContent = res.studentName;
+      document.getElementById("detail-student-id").textContent = res.studentId;
+
+      let timeStr = "Just now";
+      if (res.reservedAt && typeof res.reservedAt.toDate === "function") {
+        timeStr = res.reservedAt.toDate().toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+      document.getElementById("detail-reserved-at").textContent = timeStr;
+
+      document.getElementById("confirm-cancel-id").value = "";
+      const errBox = document.getElementById("cancel-error");
+      errBox.textContent = "";
+      errBox.classList.add("hidden");
+
+      openModal("details-modal");
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. FIRESTORE TRANSACTIONS (COLLISION-SAFE RESERVATION & RELEASE)
+    // -------------------------------------------------------------------------
+
+    async function handleReserveSubmit(event) {
+      event.preventDefault();
+      if (!currentUser || !db) {
+        showToast("Still connecting to server. Please try again.", "error");
+        return;
+      }
+
+      const seatNum = Number(document.getElementById("reserve-seat-number").value);
+      const rawName = document.getElementById("student-name").value.trim();
+      const rawId = document.getElementById("student-id").value.trim().toUpperCase();
+      const errBox = document.getElementById("reserve-error");
+      const submitBtn = document.getElementById("reserve-submit-btn");
+
+      errBox.classList.add("hidden");
+
+      // Input Validation
+      if (!rawName || rawName.length < 2) {
+        errBox.textContent = "Please enter your full name (at least 2 characters).";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (!rawId || !/^[A-Z0-9-]{3,24}$/i.test(rawId)) {
+        errBox.textContent = "Please enter a valid Student ID (3–24 letters or numbers).";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      // Check local duplicate Student ID before transaction
+      for (const [existingSeat, data] of reservationsMap.entries()) {
+        if (data.studentId.toUpperCase() === rawId) {
+          errBox.textContent = `Student ID ${rawId} has already reserved Seat #${String(existingSeat).padStart(2, "0")}. Release that seat first to switch.`;
+          errBox.classList.remove("hidden");
+          return;
+        }
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Reserving...";
+
+      try {
+        const seatDocRef = doc(db, "artifacts", appId, "public", "data", COLLECTION_NAME, `seat_${seatNum}`);
+
+        await runTransaction(db, async (transaction) => {
+          const snap = await transaction.get(seatDocRef);
+          if (snap.exists()) {
+            throw new Error("SEAT_TAKEN");
+          }
+
+          transaction.set(seatDocRef, {
+            seatNumber: seatNum,
+            studentName: rawName,
+            studentId: rawId,
+            reservedByUid: currentUser.uid,
+            reservedAt: serverTimestamp()
+          });
+        });
+
+        closeModal("reserve-modal");
+        showToast(`Seat #${String(seatNum).padStart(2, "0")} reserved for ${rawName}!`, "success");
+      } catch (err) {
+        if (err && err.message === "SEAT_TAKEN") {
+          errBox.textContent = "Another student just reserved this seat! Please choose another open slot.";
+        } else {
+          console.error("Reservation error:", err);
+          errBox.textContent = "Unable to complete reservation. Please check your connection and try again.";
+        }
+        errBox.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Confirm Reservation";
+      }
+    }
+
+    async function handleCancelSubmit(event) {
+      event.preventDefault();
+      if (!currentUser || !db) return;
+
+      const seatNum = Number(document.getElementById("cancel-seat-number").value);
+      const enteredId = document.getElementById("confirm-cancel-id").value.trim().toUpperCase();
+      const errBox = document.getElementById("cancel-error");
+      const cancelBtn = document.getElementById("cancel-submit-btn");
+
+      errBox.classList.add("hidden");
+
+      const currentRes = reservationsMap.get(seatNum);
+      if (!currentRes) {
+        closeModal("details-modal");
+        return;
+      }
+
+      if (!enteredId || enteredId !== currentRes.studentId.toUpperCase()) {
+        errBox.textContent = "Student ID does not match the reservation on file.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = "Releasing...";
+
+      try {
+        const seatDocRef = doc(db, "artifacts", appId, "public", "data", COLLECTION_NAME, `seat_${seatNum}`);
+
+        await runTransaction(db, async (transaction) => {
+          const snap = await transaction.get(seatDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (data.studentId.toUpperCase() !== enteredId) {
+            throw new Error("ID_MISMATCH");
+          }
+          transaction.delete(seatDocRef);
+        });
+
+        closeModal("details-modal");
+        showToast(`Seat #${String(seatNum).padStart(2, "0")} is now available again.`, "info");
+      } catch (err) {
+        if (err && err.message === "ID_MISMATCH") {
+          errBox.textContent = "Student ID verification failed.";
+        } else {
+          console.error("Cancellation error:", err);
+          errBox.textContent = "Failed to release seat. Please try again.";
+        }
+        errBox.classList.remove("hidden");
+      } finally {
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = "Release Seat";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. EXPORT & CLIPBOARD UTILITIES
+    // -------------------------------------------------------------------------
+
+    function exportRosterCSV() {
+      const headers = ["Presentation Order", "Time Slot", "Status", "Student Name", "Student ID"];
+      const rows = [headers.join(",")];
+
+      for (let seatNum = 1; seatNum <= TOTAL_SEATS; seatNum++) {
+        const res = reservationsMap.get(seatNum);
+        const timeLabel = getSlotTimeLabel(seatNum);
+        const status = res ? "Reserved" : "Available";
+        const name = res ? `"${res.studentName.replace(/"/g, '""')}"` : '""';
+        const id = res ? `"${res.studentId.replace(/"/g, '""')}"` : '""';
+        rows.push([seatNum, `"${timeLabel}"`, status, name, id].join(","));
+      }
+
+      const csvContent = rows.join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Assignment5_Presentation_Roster_2026-12-06.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast("Roster exported to CSV.", "success");
+    }
+
+    function copyRosterToClipboard() {
+      const lines = [
+        "Assignment 5 Presentation Roster — Sunday, December 6, 2026",
+        "------------------------------------------------------------"
+      ];
+
+      for (let seatNum = 1; seatNum <= TOTAL_SEATS; seatNum++) {
+        const res = reservationsMap.get(seatNum);
+        const numStr = String(seatNum).padStart(2, "0");
+        const timeLabel = getSlotTimeLabel(seatNum);
+        if (res) {
+          lines.push(`#${numStr} (${timeLabel}): ${res.studentName} [${res.studentId}]`);
+        } else {
+          lines.push(`#${numStr} (${timeLabel}): [Available]`);
+        }
+      }
+
+      const textArea = document.createElement("textarea");
+      textArea.value = lines.join("\n");
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Presentation roster copied to clipboard.", "success");
+      } catch (err) {
+        showToast("Could not copy roster to clipboard.", "error");
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. EVENT LISTENERS
+    // -------------------------------------------------------------------------
+
+    function bindEventListeners() {
+      // Delegate clicks on seat cards
+      document.getElementById("seats-grid").addEventListener("click", (e) => {
+        const card = e.target.closest(".seat-card");
+        if (!card) return;
+        const seatNum = Number(card.dataset.seat);
+        const status = card.dataset.status;
+
+        if (status === "reserved") {
+          openDetailsModal(seatNum);
+        } else {
+          openReserveModal(seatNum);
+        }
+      });
+
+      // Filter buttons
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            b.classList.remove("bg-zinc-800", "text-white", "border-zinc-700");
+            b.classList.add("bg-surface-900", "text-zinc-400", "border-zinc-800");
+          });
+          btn.classList.remove("bg-surface-900", "text-zinc-400", "border-zinc-800");
+          btn.classList.add("bg-zinc-800", "text-white", "border-zinc-700");
+
+          activeFilter = btn.dataset.filter;
+          renderApp();
+        });
+      });
+
+      // Search input
+      document.getElementById("search-input").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderApp();
+      });
+
+      // Reset filters
+      document.getElementById("reset-filters-btn").addEventListener("click", () => {
+        activeFilter = "all";
+        searchQuery = "";
+        document.getElementById("search-input").value = "";
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          const isAll = b.dataset.filter === "all";
+          b.classList.toggle("bg-zinc-800", isAll);
+          b.classList.toggle("text-white", isAll);
+          b.classList.toggle("border-zinc-700", isAll);
+          b.classList.toggle("bg-surface-900", !isAll);
+          b.classList.toggle("text-zinc-400", !isAll);
+          b.classList.toggle("border-zinc-800", !isAll);
+        });
+        renderApp();
+      });
+
+      // Modal close buttons
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Backdrop click to close modals
+      ["reserve-modal", "details-modal", "roster-modal"].forEach((id) => {
+        const overlay = document.getElementById(id);
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) closeModal(id);
+        });
+      });
+
+      // Escape key closes open modals
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal("reserve-modal");
+          closeModal("details-modal");
+          closeModal("roster-modal");
+        }
+      });
+
+      // Forms
+      document.getElementById("reserve-form").addEventListener("submit", handleReserveSubmit);
+      document.getElementById("cancel-form").addEventListener("submit", handleCancelSubmit);
+
+      // Roster & Export controls
+      document.getElementById("open-roster-btn").addEventListener("click", () => {
+        renderRosterTable();
+        openModal("roster-modal");
+      });
+      document.getElementById("export-csv-btn").addEventListener("click", exportRosterCSV);
+      document.getElementById("copy-roster-btn").addEventListener("click", copyRosterToClipboard);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. INITIALIZATION & FIREBASE REAL-TIME SYNC
+    // -------------------------------------------------------------------------
+
+    async function init() {
+      renderLoadingSkeletons();
+      bindEventListeners();
+
+      if (!firebaseConfig) {
+        document.getElementById("connection-status").textContent = "Offline Preview";
+        document.getElementById("connection-dot").classList.replace("bg-emerald-400", "bg-amber-400");
+        renderApp();
+        return;
+      }
+
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Authenticate first (custom token priority, fallback to anonymous)
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          currentUser = user;
+
+          document.getElementById("user-uid-display").textContent = user.uid;
+          document.getElementById("connection-status").textContent = "Live Sync Active";
+
+          // Listen to all seat reservations in real time
+          const seatsCollectionRef = collection(db, "artifacts", appId, "public", "data", COLLECTION_NAME);
+
+          onSnapshot(
+            seatsCollectionRef,
+            (snapshot) => {
+              const updatedMap = new Map();
+              snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const seatNum = Number(data.seatNumber);
+                if (seatNum >= 1 && seatNum <= TOTAL_SEATS) {
+                  updatedMap.set(seatNum, data);
+                }
+              });
+              reservationsMap = updatedMap;
+              renderApp();
+            },
+            (error) => {
+              console.error("Firestore listener error:", error);
+              document.getElementById("connection-status").textContent = "Sync Error";
+              document.getElementById("connection-dot").classList.replace("bg-emerald-400", "bg-rose-400");
+              showToast("Lost real-time connection. Please refresh the page.", "error");
+            }
+          );
+        });
+      } catch (err) {
+        console.error("Firebase initialization failed:", err);
+        document.getElementById("connection-status").textContent = "Connection Failed";
+        document.getElementById("connection-dot").classList.replace("bg-emerald-400", "bg-rose-400");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
